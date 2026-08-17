@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>非标价格计算器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    padding: 20px;
+    line-height: 1.6;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a73e8, #0d47a1);
+    color: #fff;
+    padding: 24px 30px;
+    border-radius: 12px 12px 0 0;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+  /* Main */
+  .main {
+    background: #fff;
+    padding: 24px 30px;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  /* Section title */
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a73e8;
+    border-left: 4px solid #1a73e8;
+    padding-left: 10px;
+    margin-bottom: 14px;
+    margin-top: 24px;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  /* Parameter table */
+  .param-section {
+    background: #f8f9fb;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th, td {
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid #e0e0e0;
+  }
+  th {
+    background: #e8eef6;
+    color: #333;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .param-table input {
+    width: 90px;
+    text-align: center;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 4px 6px;
+    font-size: 14px;
+  }
+  .param-table input:focus {
+    outline: none;
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 2px rgba(26,115,232,0.15);
+  }
+
+  /* Calculator controls */
+  .calc-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 16px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .form-group label {
+    font-size: 13px;
+    color: #666;
+    font-weight: 600;
+  }
+  select, .calc-row input {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    min-width: 140px;
+    background: #fff;
+  }
+  select:focus, .calc-row input:focus {
+    outline: none;
+    border-color: #1a73e8;
+    box-shadow: 0 0 0 2px rgba(26,115,232,0.15);
+  }
+
+  /* Result table */
+  .result-table th { background: #1a73e8; color: #fff; }
+  .result-table .total-row td {
+    background: #e8f5e9;
+    font-weight: 700;
+    font-size: 15px;
+    color: #1b5e20;
+  }
+  .result-table .total-row .price-cell {
+    font-size: 18px;
+  }
+  .price-cell { color: #c62828; font-weight: 700; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+  .tab {
+    padding: 10px 24px;
+    background: #e0e0e0;
+    border: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #666;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: #fff;
+    color: #1a73e8;
+    border: 2px solid #1a73e8;
+    border-bottom: 2px solid #fff;
+    position: relative;
+    z-index: 1;
+  }
+  .tab-content {
+    display: none;
+    border: 2px solid #1a73e8;
+    border-top: none;
+    padding: 20px;
+    border-radius: 0 0 8px 8px;
+  }
+  .tab-content.active { display: block; }
+
+  /* Info badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-green { background: #e8f5e9; color: #2e7d32; }
+  .badge-orange { background: #fff3e0; color: #e65100; }
+  .badge-blue { background: #e3f2fd; color: #1565c0; }
+
+  .hint {
+    font-size: 12px;
+    color: #999;
+    margin-top: 8px;
+  }
+
+  .divider {
+    height: 1px;
+    background: #e0e0e0;
+    margin: 20px 0;
+  }
+
+  /* Print */
+  @media print {
+    .tabs, .param-section, .calc-row, .hint { display: none; }
+    .tab-content { display: block !important; border: none; }
+    .header { background: #333 !important; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <h1>非标价格计算器</h1>
+    <p>镍网基材 + 催化剂涂层 / 复合隔膜 · 快速报价工具 · 价格参数可自行修改</p>
+  </div>
+
+  <div class="main">
+
+    <!-- ============ 参数表 ============ -->
+    <div class="section-title">基础价格参数（可编辑修改）</div>
+    <div class="param-section">
+      <p style="font-size:12px;color:#999;margin-bottom:10px;">💡 直接修改下方价格数值，计算结果将自动更新。镍价基准：130 元/kg</p>
+
+      <table class="param-table">
+        <thead>
+          <tr>
+            <th colspan="4" style="background:#1565c0;color:#fff;">镍网基材（按镍价 130 元/kg 测算）</th>
+            <th colspan="3" style="background:#c62828;color:#fff;">催化剂涂层</th>
+            <th style="background:#2e7d32;color:#fff;">复合隔膜</th>
+          </tr>
+          <tr>
+            <th>规格</th>
+            <th>单价（元/㎡）</th>
+            <th>含利</th>
+            <th>备注</th>
+            <th>类型</th>
+            <th>单价（元/㎡）</th>
+            <th>含利</th>
+            <th>单价（元/㎡）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>4019</td>
+            <td><input type="number" id="mesh_4019" value="156" step="0.1"></td>
+            <td><span class="badge badge-blue">基材</span></td>
+            <td rowspan="3" style="font-size:12px;color:#999;vertical-align:middle;">镍价波动时<br>可整体调整</td>
+            <td>镍铝</td>
+            <td><input type="number" id="coat_nial" value="230" step="0.1"></td>
+            <td>33%</td>
+            <td rowspan="3" style="vertical-align:middle;">
+              <input type="number" id="membrane_price" value="650" step="0.1" style="width:90px;">
+              <div style="font-size:12px;color:#999;margin-top:4px;">简略按固定价</div>
+            </td>
+          </tr>
+          <tr>
+            <td>4619</td>
+            <td><input type="number" id="mesh_4619" value="216.2" step="0.1"></td>
+            <td><span class="badge badge-blue">基材</span></td>
+            <td>纯镍</td>
+            <td><input type="number" id="coat_pureni" value="380" step="0.1"></td>
+            <td>52%</td>
+          </tr>
+          <tr>
+            <td>4625</td>
+            <td><input type="number" id="mesh_4625" value="354.2" step="0.1"></td>
+            <td><span class="badge badge-blue">基材</span></td>
+            <td>合金</td>
+            <td><input type="number" id="coat_alloy" value="540" step="0.1"></td>
+            <td>50%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ============ Tabs ============ -->
+    <div class="tabs" style="margin-top:24px;">
+      <button class="tab active" onclick="switchTab('electrode')">电极计算</button>
+      <button class="tab" onclick="switchTab('membrane')">复合隔膜计算</button>
+    </div>
+
+    <!-- ===== 电极计算 ===== -->
+    <div class="tab-content active" id="tab-electrode">
+      <div class="calc-row">
+        <div class="form-group">
+          <label>镍网规格</label>
+          <select id="meshSelect">
+            <option value="4019">4019</option>
+            <option value="4619">4619</option>
+            <option value="4625">4625</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>催化剂类型</label>
+          <select id="coatSelect">
+            <option value="nial">镍铝</option>
+            <option value="pureni">纯镍</option>
+            <option value="alloy">合金</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>面积（㎡）</label>
+          <input type="number" id="areaInput" value="1" step="0.01" min="0">
+        </div>
+      </div>
+
+      <table class="result-table" id="electrodeResult">
+        <thead>
+          <tr>
+            <th>项目</th>
+            <th>规格/类型</th>
+            <th>单价（元/㎡）</th>
+            <th>面积（㎡）</th>
+            <th>小计（元）</th>
+          </tr>
+        </thead>
+        <tbody id="electrodeBody">
+          <!-- JS填充 -->
+        </tbody>
+      </table>
+
+      <p class="hint">📌 电极总价 = （镍网基材单价 + 催化剂涂层单价）× 面积</p>
+    </div>
+
+    <!-- ===== 复合隔膜计算 ===== -->
+    <div class="tab-content" id="tab-membrane">
+      <div class="calc-row">
+        <div class="form-group">
+          <label>面积（㎡）</label>
+          <input type="number" id="membraneArea" value="1" step="0.01" min="0">
+        </div>
+      </div>
+
+      <table class="result-table" id="membraneResult">
+        <thead>
+          <tr>
+            <th>项目</th>
+            <th>单价（元/㎡）</th>
+            <th>面积（㎡）</th>
+            <th>总价（元）</th>
+          </tr>
+        </thead>
+        <tbody id="membraneBody">
+          <!-- JS填充 -->
+        </tbody>
+      </table>
+
+      <p class="hint">📌 复合隔膜总价 = 单价 × 面积（简略按固定价计算）</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ====== 工具函数 ======
+function fmt(v) {
+  return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getMeshPrice() {
+  const spec = document.getElementById('meshSelect').value;
+  return { spec, price: parseFloat(document.getElementById('mesh_' + spec).value) || 0 };
+}
+
+function getCoatPrice() {
+  const type = document.getElementById('coatSelect').value;
+  const map = { nial: '镍铝', pureni: '纯镍', alloy: '合金' };
+  return { type, name: map[type], price: parseFloat(document.getElementById('coat_' + type).value) || 0 };
+}
+
+// ====== 电极计算 ======
+function calcElectrode() {
+  const mesh = getMeshPrice();
+  const coat = getCoatPrice();
+  const area = parseFloat(document.getElementById('areaInput').value) || 0;
+
+  const meshTotal = mesh.price * area;
+  const coatTotal = coat.price * area;
+  const unitTotal = mesh.price + coat.price;
+  const grandTotal = unitTotal * area;
+
+  const body = document.getElementById('electrodeBody');
+  body.innerHTML = `
+    <tr>
+      <td>镍网基材</td>
+      <td>${mesh.spec}</td>
+      <td>${fmt(mesh.price)}</td>
+      <td>${fmt(area)}</td>
+      <td class="price-cell">${fmt(meshTotal)}</td>
+    </tr>
+    <tr>
+      <td>催化剂涂层</td>
+      <td>${coat.name}</td>
+      <td>${fmt(coat.price)}</td>
+      <td>${fmt(area)}</td>
+      <td class="price-cell">${fmt(coatTotal)}</td>
+    </tr>
+    <tr class="total-row">
+      <td colspan="2">电极合计</td>
+      <td>${fmt(unitTotal)} 元/㎡</td>
+      <td>${fmt(area)}</td>
+      <td class="price-cell">${fmt(grandTotal)}</td>
+    </tr>
+  `;
+}
+
+// ====== 复合隔膜计算 ======
+function calcMembrane() {
+  const price = parseFloat(document.getElementById('membrane_price').value) || 0;
+  const area = parseFloat(document.getElementById('membraneArea').value) || 0;
+  const total = price * area;
+
+  const body = document.getElementById('membraneBody');
+  body.innerHTML = `
+    <tr>
+      <td>复合隔膜</td>
+      <td>${fmt(price)}</td>
+      <td>${fmt(area)}</td>
+      <td class="price-cell">${fmt(total)}</td>
+    </tr>
+    <tr class="total-row">
+      <td>合计</td>
+      <td>${fmt(price)}</td>
+      <td>${fmt(area)}</td>
+      <td class="price-cell">${fmt(total)}</td>
+    </tr>
+  `;
+}
+
+// ====== Tab 切换 ======
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ====== 事件绑定 ======
+['mesh_4019','mesh_4619','mesh_4625','coat_nial','coat_pureni','coat_alloy',
+ 'meshSelect','coatSelect','areaInput'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calcElectrode);
+  document.getElementById(id).addEventListener('change', calcElectrode);
+});
+
+['membrane_price','membraneArea'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calcMembrane);
+});
+
+// 初始渲染
+calcElectrode();
+calcMembrane();
+</script>
+</body>
+</html>
